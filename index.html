@@ -3,7 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lumix GH4 — Photo Gallery</title>
+  <title>Photography — @landsealadopter</title>
+  <meta name="description" content="From iPhone to my Lumix GH4, sharing the world, one frame at a time." />
+  <meta property="og:title" content="Photography — @landsealadopter" />
+  <meta property="og:description" content="From iPhone to my Lumix GH4, sharing the world, one frame at a time." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f4f4f6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z'/%3E%3Ccircle cx='12' cy='13' r='3'/%3E%3C/svg%3E" />
   <style>
     :root {
       --bg: #0c0c0e;
@@ -12,7 +17,7 @@
       --text: #f4f4f6;
       --muted: #8e8e99;
       --border: #24242b;
-      --row-h: 250px;
+      --row-h: 220px;
     }
 
     * {
@@ -44,12 +49,12 @@
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
-      align-items: baseline;
-      gap: 0.75rem;
+      align-items: flex-start;
+      gap: 1rem;
     }
 
     h1 {
-      font-size: 1.6rem;
+      font-size: 1.7rem;
       font-weight: 600;
       letter-spacing: -0.02em;
     }
@@ -57,7 +62,39 @@
     .subtitle {
       color: var(--muted);
       font-size: 0.95rem;
-      margin-top: 0.25rem;
+      margin-top: 0.3rem;
+      max-width: 600px;
+    }
+
+    .header-meta {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .photo-count {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .ig-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0.35rem 0.9rem;
+      font-size: 0.85rem;
+      text-decoration: none;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .ig-link:hover {
+      background: var(--surface-hover);
+      border-color: #3a3a45;
     }
 
     .month-nav {
@@ -87,7 +124,7 @@
     main {
       max-width: 1400px;
       margin: 0 auto;
-      padding: 1.5rem 1.5rem 5rem;
+      padding: 1.5rem 1.5rem 3.5rem;
     }
 
     .month-section {
@@ -126,7 +163,6 @@
       margin: -6px;
     }
 
-    /* Prevents the last row in a month from stretching awkwardly */
     .month-grid::after {
       content: "";
       flex-grow: 999999;
@@ -155,12 +191,42 @@
       display: block;
       width: 100%;
       height: auto;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .photo-card img.loaded {
+      opacity: 1;
     }
 
     .status {
       text-align: center;
       color: var(--muted);
       padding: 4rem 1rem;
+    }
+
+    footer {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 1.5rem 1.5rem 3rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    footer a {
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.15s ease;
+    }
+
+    footer a:hover {
+      color: var(--text);
     }
 
     /* Lightbox */
@@ -241,13 +307,14 @@
     }
 
     @media (max-width: 900px) {
-      :root { --row-h: 200px; }
+      :root { --row-h: 185px; }
     }
 
     @media (max-width: 560px) {
-      :root { --row-h: 145px; }
+      :root { --row-h: 140px; }
       header { padding: 2rem 1rem 1.25rem; }
-      main { padding: 1.25rem 1rem 3.5rem; }
+      main { padding: 1.25rem 1rem 2.5rem; }
+      footer { padding: 1.25rem 1rem 2.5rem; }
       .lightbox { padding: 0.75rem 0.75rem 4rem; }
       .lb-prev { left: 0.5rem; }
       .lb-next { right: 0.5rem; }
@@ -255,13 +322,23 @@
   </style>
 </head>
 <body>
-  <header>
+  <header id="top">
     <div class="header-top">
       <div>
-        <h1>Lumix GH4</h1>
-        <p class="subtitle">Learning photography, one frame at a time</p>
+        <h1>Photography</h1>
+        <p class="subtitle">From iPhone to my Lumix GH4, sharing the world, one frame at a time.</p>
       </div>
-      <span class="subtitle" id="photo-count"></span>
+      <div class="header-meta">
+        <span class="photo-count" id="photo-count"></span>
+        <a class="ig-link" href="https://www.instagram.com/landsealadopter/" target="_blank" rel="noopener noreferrer">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="20" height="20" x="2" y="2" rx="5" ry="5"></rect>
+            <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+            <line x1="17.5" x2="17.51" y1="6.5" y2="6.5"></line>
+          </svg>
+          @landsealadopter
+        </a>
+      </div>
     </div>
     <nav class="month-nav" id="month-nav" aria-label="Jump to month"></nav>
   </header>
@@ -270,6 +347,11 @@
     <div id="gallery"></div>
     <div id="status" class="status">Loading photos...</div>
   </main>
+
+  <footer>
+    <span>Shot on iPhone &amp; Lumix GH4 · <a href="https://www.instagram.com/landsealadopter/" target="_blank" rel="noopener noreferrer">@landsealadopter</a></span>
+    <a href="#top">Back to top &uarr;</a>
+  </footer>
 
   <div id="lightbox" class="lightbox" role="dialog" aria-modal="true">
     <button class="lb-btn lb-close" id="lb-close" aria-label="Close">&times;</button>
@@ -373,7 +455,6 @@
       if (e.key === 'ArrowRight') openLightbox(currentIndex + 1);
     });
 
-    // Touch swipe support for mobile
     let touchStartX = 0;
     let touchStartY = 0;
     lightbox.addEventListener('touchstart', (e) => {
@@ -412,7 +493,6 @@
         statusEl.style.display = 'none';
         countEl.textContent = `${photos.length} photo${photos.length === 1 ? '' : 's'}`;
 
-        // Group photos by month while preserving global index for lightbox
         const groups = [];
         const groupMap = new Map();
 
@@ -426,7 +506,6 @@
           groupMap.get(id).items.push({ photo, index });
         });
 
-        // Build month jump pills when there is more than 1 month
         if (groups.length > 1) {
           groups.forEach((group) => {
             const pill = document.createElement('a');
@@ -437,7 +516,6 @@
           });
         }
 
-        // Render each month section
         groups.forEach((group) => {
           const section = document.createElement('section');
           section.className = 'month-section';
@@ -469,12 +547,15 @@
             card.addEventListener('click', () => openLightbox(index));
 
             const img = document.createElement('img');
-            img.src = `${photo.url}=w900`;
             img.width = photo.width || 1200;
             img.height = photo.height || 900;
             img.loading = 'lazy';
             img.alt = `Photo ${index + 1}`;
             img.referrerPolicy = 'no-referrer';
+            img.addEventListener('load', () => img.classList.add('loaded'));
+            img.addEventListener('error', () => img.classList.add('loaded'));
+            img.src = `${photo.url}=w900`;
+            if (img.complete) img.classList.add('loaded');
 
             card.appendChild(img);
             grid.appendChild(card);
