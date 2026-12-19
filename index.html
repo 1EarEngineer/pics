@@ -6,17 +6,23 @@
   <title>Lumix GH4 — Photo Gallery</title>
   <style>
     :root {
-      --bg: #0d0d0f;
-      --surface: #18181c;
-      --text: #f3f3f5;
-      --muted: #8e8e98;
-      --border: #27272e;
+      --bg: #0c0c0e;
+      --surface: #16161a;
+      --surface-hover: #222228;
+      --text: #f4f4f6;
+      --muted: #8e8e99;
+      --border: #24242b;
+      --row-h: 250px;
     }
 
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
     }
 
     body {
@@ -30,17 +36,20 @@
     header {
       max-width: 1400px;
       margin: 0 auto;
-      padding: 3rem 1.5rem 2rem;
+      padding: 3rem 1.5rem 1.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-top {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: baseline;
       gap: 0.75rem;
-      border-bottom: 1px solid var(--border);
     }
 
     h1 {
-      font-size: 1.5rem;
+      font-size: 1.6rem;
       font-weight: 600;
       letter-spacing: -0.02em;
     }
@@ -48,24 +57,89 @@
     .subtitle {
       color: var(--muted);
       font-size: 0.95rem;
+      margin-top: 0.25rem;
+    }
+
+    .month-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 1.25rem;
+    }
+
+    .month-pill {
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0.3rem 0.85rem;
+      font-size: 0.82rem;
+      text-decoration: none;
+      transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .month-pill:hover {
+      color: var(--text);
+      background: var(--surface-hover);
+      border-color: #3a3a45;
     }
 
     main {
       max-width: 1400px;
       margin: 0 auto;
-      padding: 2rem 1.5rem 4rem;
+      padding: 1.5rem 1.5rem 5rem;
     }
 
-    /* Masonry layout preserves portrait & landscape aspect ratios */
-    .gallery {
-      columns: 3 320px;
-      column-gap: 1.25rem;
+    .month-section {
+      margin-top: 2.25rem;
+      scroll-margin-top: 1.5rem;
+    }
+
+    .month-section:first-child {
+      margin-top: 0.5rem;
+    }
+
+    .month-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 1rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .month-title {
+      font-size: 1.05rem;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+    }
+
+    .month-count {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    /* Justified left-to-right gallery rows */
+    .month-grid {
+      display: flex;
+      flex-wrap: wrap;
+      margin: -6px;
+    }
+
+    /* Prevents the last row in a month from stretching awkwardly */
+    .month-grid::after {
+      content: "";
+      flex-grow: 999999;
+      flex-basis: 0;
+      min-width: 0;
     }
 
     .photo-card {
-      break-inside: avoid;
-      margin-bottom: 1.25rem;
-      border-radius: 6px;
+      margin: 6px;
+      flex-grow: var(--ar);
+      flex-basis: calc(var(--ar) * var(--row-h));
+      max-width: calc(100% - 12px);
+      border-radius: 5px;
       overflow: hidden;
       background: var(--surface);
       cursor: zoom-in;
@@ -93,12 +167,13 @@
     .lightbox {
       position: fixed;
       inset: 0;
-      background: rgba(8, 8, 10, 0.95);
+      background: rgba(8, 8, 10, 0.96);
       display: none;
       align-items: center;
       justify-content: center;
       z-index: 1000;
-      padding: 2rem;
+      padding: 2rem 2rem 4.25rem;
+      touch-action: pan-y;
     }
 
     .lightbox.open {
@@ -107,10 +182,11 @@
 
     .lightbox img {
       max-width: 92vw;
-      max-height: 86vh;
+      max-height: 82vh;
       object-fit: contain;
       border-radius: 4px;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75);
+      user-select: none;
     }
 
     .lb-btn {
@@ -136,19 +212,43 @@
     .lb-prev  { left: 1.25rem; top: 50%; transform: translateY(-50%); }
     .lb-next  { right: 1.25rem; top: 50%; transform: translateY(-50%); }
 
-    .lb-caption {
+    .lb-bar {
       position: fixed;
-      bottom: 1.25rem;
+      bottom: 1.15rem;
       left: 50%;
       transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
       color: var(--muted);
       font-size: 0.875rem;
+      white-space: nowrap;
     }
 
-    @media (max-width: 640px) {
+    .lb-copy {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      padding: 0.25rem 0.75rem;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .lb-copy:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    @media (max-width: 900px) {
+      :root { --row-h: 200px; }
+    }
+
+    @media (max-width: 560px) {
+      :root { --row-h: 145px; }
       header { padding: 2rem 1rem 1.25rem; }
-      main { padding: 1.25rem 1rem 3rem; }
-      .lightbox { padding: 0.75rem; }
+      main { padding: 1.25rem 1rem 3.5rem; }
+      .lightbox { padding: 0.75rem 0.75rem 4rem; }
       .lb-prev { left: 0.5rem; }
       .lb-next { right: 0.5rem; }
     }
@@ -156,15 +256,18 @@
 </head>
 <body>
   <header>
-    <div>
-      <h1>Lumix GH4</h1>
-      <p class="subtitle">Learning photography, one frame at a time</p>
+    <div class="header-top">
+      <div>
+        <h1>Lumix GH4</h1>
+        <p class="subtitle">Learning photography, one frame at a time</p>
+      </div>
+      <span class="subtitle" id="photo-count"></span>
     </div>
-    <span class="subtitle" id="photo-count"></span>
+    <nav class="month-nav" id="month-nav" aria-label="Jump to month"></nav>
   </header>
 
   <main>
-    <div id="gallery" class="gallery"></div>
+    <div id="gallery"></div>
     <div id="status" class="status">Loading photos...</div>
   </main>
 
@@ -173,17 +276,22 @@
     <button class="lb-btn lb-prev" id="lb-prev" aria-label="Previous">&#8249;</button>
     <img id="lb-img" alt="Full resolution photograph" referrerpolicy="no-referrer" />
     <button class="lb-btn lb-next" id="lb-next" aria-label="Next">&#8250;</button>
-    <div class="lb-caption" id="lb-caption"></div>
+    <div class="lb-bar">
+      <span id="lb-caption"></span>
+      <button class="lb-copy" id="lb-copy" type="button">Copy link</button>
+    </div>
   </div>
 
   <script>
     const galleryEl = document.getElementById('gallery');
+    const monthNavEl = document.getElementById('month-nav');
     const statusEl = document.getElementById('status');
     const countEl = document.getElementById('photo-count');
 
     const lightbox = document.getElementById('lightbox');
     const lbImg = document.getElementById('lb-img');
     const lbCaption = document.getElementById('lb-caption');
+    const lbCopyBtn = document.getElementById('lb-copy');
 
     let photos = [];
     let currentIndex = 0;
@@ -197,25 +305,62 @@
       });
     }
 
+    function getMonthKey(timestamp) {
+      if (!timestamp) return { id: 'undated', label: 'Undated' };
+      const d = new Date(timestamp);
+      const id = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      const label = d.toLocaleDateString(undefined, { year: 'numeric', month: 'long' });
+      return { id, label };
+    }
+
+    function preloadPhoto(index) {
+      if (!photos.length) return;
+      const p = photos[(index + photos.length) % photos.length];
+      const img = new Image();
+      img.referrerPolicy = 'no-referrer';
+      img.src = `${p.url}=w2400`;
+    }
+
     function openLightbox(index) {
       currentIndex = (index + photos.length) % photos.length;
       const photo = photos[currentIndex];
       lbImg.src = `${photo.url}=w2400`;
+
       const dateStr = formatDate(photo.date);
       lbCaption.textContent = `${currentIndex + 1} / ${photos.length}${dateStr ? ' • ' + dateStr : ''}`;
+      lbCopyBtn.textContent = 'Copy link';
+
+      if (photo.id) {
+        history.replaceState(null, '', `#photo=${encodeURIComponent(photo.id)}`);
+      }
+
       lightbox.classList.add('open');
       document.body.style.overflow = 'hidden';
+      preloadPhoto(currentIndex + 1);
     }
 
     function closeLightbox() {
       lightbox.classList.remove('open');
       lbImg.removeAttribute('src');
       document.body.style.overflow = '';
+      if (window.location.hash.startsWith('#photo=')) {
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
     }
 
     document.getElementById('lb-close').addEventListener('click', closeLightbox);
     document.getElementById('lb-prev').addEventListener('click', () => openLightbox(currentIndex - 1));
     document.getElementById('lb-next').addEventListener('click', () => openLightbox(currentIndex + 1));
+
+    lbCopyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        lbCopyBtn.textContent = 'Copied!';
+        setTimeout(() => { lbCopyBtn.textContent = 'Copy link'; }, 1500);
+      } catch {
+        lbCopyBtn.textContent = 'Copy URL above';
+      }
+    });
 
     lightbox.addEventListener('click', (e) => {
       if (e.target === lightbox) closeLightbox();
@@ -227,6 +372,31 @@
       if (e.key === 'ArrowLeft') openLightbox(currentIndex - 1);
       if (e.key === 'ArrowRight') openLightbox(currentIndex + 1);
     });
+
+    // Touch swipe support for mobile
+    let touchStartX = 0;
+    let touchStartY = 0;
+    lightbox.addEventListener('touchstart', (e) => {
+      touchStartX = e.changedTouches[0].clientX;
+      touchStartY = e.changedTouches[0].clientY;
+    }, { passive: true });
+
+    lightbox.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        if (dx < 0) openLightbox(currentIndex + 1);
+        else openLightbox(currentIndex - 1);
+      }
+    }, { passive: true });
+
+    function openFromHash() {
+      const hash = window.location.hash;
+      if (!hash.startsWith('#photo=')) return;
+      const targetId = decodeURIComponent(hash.slice(7));
+      const idx = photos.findIndex((p) => String(p.id) === targetId);
+      if (idx !== -1) openLightbox(idx);
+    }
 
     async function loadGallery() {
       try {
@@ -242,28 +412,87 @@
         statusEl.style.display = 'none';
         countEl.textContent = `${photos.length} photo${photos.length === 1 ? '' : 's'}`;
 
+        // Group photos by month while preserving global index for lightbox
+        const groups = [];
+        const groupMap = new Map();
+
         photos.forEach((photo, index) => {
-          const card = document.createElement('div');
-          card.className = 'photo-card';
-          card.addEventListener('click', () => openLightbox(index));
-
-          const img = document.createElement('img');
-          img.src = `${photo.url}=w900`;
-          img.width = photo.width;
-          img.height = photo.height;
-          img.loading = 'lazy';
-          img.alt = `Photo ${index + 1}`;
-          img.referrerPolicy = 'no-referrer';
-
-          card.appendChild(img);
-          galleryEl.appendChild(card);
+          const { id, label } = getMonthKey(photo.date);
+          if (!groupMap.has(id)) {
+            const group = { id, label, items: [] };
+            groupMap.set(id, group);
+            groups.push(group);
+          }
+          groupMap.get(id).items.push({ photo, index });
         });
+
+        // Build month jump pills when there is more than 1 month
+        if (groups.length > 1) {
+          groups.forEach((group) => {
+            const pill = document.createElement('a');
+            pill.className = 'month-pill';
+            pill.href = `#month-${group.id}`;
+            pill.textContent = `${group.label} (${group.items.length})`;
+            monthNavEl.appendChild(pill);
+          });
+        }
+
+        // Render each month section
+        groups.forEach((group) => {
+          const section = document.createElement('section');
+          section.className = 'month-section';
+          section.id = `month-${group.id}`;
+
+          const header = document.createElement('div');
+          header.className = 'month-header';
+
+          const title = document.createElement('h2');
+          title.className = 'month-title';
+          title.textContent = group.label;
+
+          const count = document.createElement('span');
+          count.className = 'month-count';
+          count.textContent = `${group.items.length} shot${group.items.length === 1 ? '' : 's'}`;
+
+          header.appendChild(title);
+          header.appendChild(count);
+
+          const grid = document.createElement('div');
+          grid.className = 'month-grid';
+
+          group.items.forEach(({ photo, index }) => {
+            const ar = (photo.width && photo.height) ? (photo.width / photo.height) : 1.333;
+
+            const card = document.createElement('div');
+            card.className = 'photo-card';
+            card.style.setProperty('--ar', ar.toFixed(4));
+            card.addEventListener('click', () => openLightbox(index));
+
+            const img = document.createElement('img');
+            img.src = `${photo.url}=w900`;
+            img.width = photo.width || 1200;
+            img.height = photo.height || 900;
+            img.loading = 'lazy';
+            img.alt = `Photo ${index + 1}`;
+            img.referrerPolicy = 'no-referrer';
+
+            card.appendChild(img);
+            grid.appendChild(card);
+          });
+
+          section.appendChild(header);
+          section.appendChild(grid);
+          galleryEl.appendChild(section);
+        });
+
+        openFromHash();
       } catch (err) {
         console.error(err);
         statusEl.textContent = 'Unable to load gallery right now.';
       }
     }
 
+    window.addEventListener('hashchange', openFromHash);
     loadGallery();
   </script>
 </body>
