@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lumix GH4 — Photo Gallery</title>
+  <style>
+    :root {
+      --bg: #0d0d0f;
+      --surface: #18181c;
+      --text: #f3f3f5;
+      --muted: #8e8e98;
+      --border: #27272e;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    header {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 3rem 1.5rem 2rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    main {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 4rem;
+    }
+
+    /* Masonry layout preserves portrait & landscape aspect ratios */
+    .gallery {
+      columns: 3 320px;
+      column-gap: 1.25rem;
+    }
+
+    .photo-card {
+      break-inside: avoid;
+      margin-bottom: 1.25rem;
+      border-radius: 6px;
+      overflow: hidden;
+      background: var(--surface);
+      cursor: zoom-in;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    .photo-card:hover {
+      transform: translateY(-2px);
+      opacity: 0.92;
+    }
+
+    .photo-card img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .status {
+      text-align: center;
+      color: var(--muted);
+      padding: 4rem 1rem;
+    }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 8, 10, 0.95);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 2rem;
+    }
+
+    .lightbox.open {
+      display: flex;
+    }
+
+    .lightbox img {
+      max-width: 92vw;
+      max-height: 86vh;
+      object-fit: contain;
+      border-radius: 4px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+    }
+
+    .lb-btn {
+      position: fixed;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 50%;
+      width: 44px;
+      height: 44px;
+      font-size: 1.25rem;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: background 0.15s ease;
+    }
+
+    .lb-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .lb-close { top: 1.25rem; right: 1.25rem; }
+    .lb-prev  { left: 1.25rem; top: 50%; transform: translateY(-50%); }
+    .lb-next  { right: 1.25rem; top: 50%; transform: translateY(-50%); }
+
+    .lb-caption {
+      position: fixed;
+      bottom: 1.25rem;
+      left: 50%;
+      transform: translateX(-50%);
+      color: var(--muted);
+      font-size: 0.875rem;
+    }
+
+    @media (max-width: 640px) {
+      header { padding: 2rem 1rem 1.25rem; }
+      main { padding: 1.25rem 1rem 3rem; }
+      .lightbox { padding: 0.75rem; }
+      .lb-prev { left: 0.5rem; }
+      .lb-next { right: 0.5rem; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Lumix GH4</h1>
+      <p class="subtitle">Learning photography, one frame at a time</p>
+    </div>
+    <span class="subtitle" id="photo-count"></span>
+  </header>
+
+  <main>
+    <div id="gallery" class="gallery"></div>
+    <div id="status" class="status">Loading photos...</div>
+  </main>
+
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true">
+    <button class="lb-btn lb-close" id="lb-close" aria-label="Close">&times;</button>
+    <button class="lb-btn lb-prev" id="lb-prev" aria-label="Previous">&#8249;</button>
+    <img id="lb-img" alt="Full resolution photograph" referrerpolicy="no-referrer" />
+    <button class="lb-btn lb-next" id="lb-next" aria-label="Next">&#8250;</button>
+    <div class="lb-caption" id="lb-caption"></div>
+  </div>
+
+  <script>
+    const galleryEl = document.getElementById('gallery');
+    const statusEl = document.getElementById('status');
+    const countEl = document.getElementById('photo-count');
+
+    const lightbox = document.getElementById('lightbox');
+    const lbImg = document.getElementById('lb-img');
+    const lbCaption = document.getElementById('lb-caption');
+
+    let photos = [];
+    let currentIndex = 0;
+
+    function formatDate(timestamp) {
+      if (!timestamp) return '';
+      return new Date(timestamp).toLocaleDateString(undefined, {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+      });
+    }
+
+    function openLightbox(index) {
+      currentIndex = (index + photos.length) % photos.length;
+      const photo = photos[currentIndex];
+      lbImg.src = `${photo.url}=w2400`;
+      const dateStr = formatDate(photo.date);
+      lbCaption.textContent = `${currentIndex + 1} / ${photos.length}${dateStr ? ' • ' + dateStr : ''}`;
+      lightbox.classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeLightbox() {
+      lightbox.classList.remove('open');
+      lbImg.removeAttribute('src');
+      document.body.style.overflow = '';
+    }
+
+    document.getElementById('lb-close').addEventListener('click', closeLightbox);
+    document.getElementById('lb-prev').addEventListener('click', () => openLightbox(currentIndex - 1));
+    document.getElementById('lb-next').addEventListener('click', () => openLightbox(currentIndex + 1));
+
+    lightbox.addEventListener('click', (e) => {
+      if (e.target === lightbox) closeLightbox();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (!lightbox.classList.contains('open')) return;
+      if (e.key === 'Escape') closeLightbox();
+      if (e.key === 'ArrowLeft') openLightbox(currentIndex - 1);
+      if (e.key === 'ArrowRight') openLightbox(currentIndex + 1);
+    });
+
+    async function loadGallery() {
+      try {
+        const res = await fetch('./photos.json', { cache: 'no-cache' });
+        if (!res.ok) throw new Error('Could not load photos.json');
+        photos = await res.json();
+
+        if (!photos.length) {
+          statusEl.textContent = 'No photos synced yet. Run the "Sync Google Photos" action in GitHub.';
+          return;
+        }
+
+        statusEl.style.display = 'none';
+        countEl.textContent = `${photos.length} photo${photos.length === 1 ? '' : 's'}`;
+
+        photos.forEach((photo, index) => {
+          const card = document.createElement('div');
+          card.className = 'photo-card';
+          card.addEventListener('click', () => openLightbox(index));
+
+          const img = document.createElement('img');
+          img.src = `${photo.url}=w900`;
+          img.width = photo.width;
+          img.height = photo.height;
+          img.loading = 'lazy';
+          img.alt = `Photo ${index + 1}`;
+          img.referrerPolicy = 'no-referrer';
+
+          card.appendChild(img);
+          galleryEl.appendChild(card);
+        });
+      } catch (err) {
+        console.error(err);
+        statusEl.textContent = 'Unable to load gallery right now.';
+      }
+    }
+
+    loadGallery();
+  </script>
+</body>
+</html>
