@@ -1,0 +1,10 @@
+{
+  "name": "gh4-photo-gallery",
+  "private": true,
+  "scripts": {
+    "sync": "node scripts/sync.js"
+  },
+  "dependencies": {
+    "google-photos-album-image-url-fetch": "^3.2.0"
+  }
+}
