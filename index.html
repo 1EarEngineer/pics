@@ -19,7 +19,6 @@
       --text: #f4f4f6;
       --muted: #8e8e99;
       --border: #24242b;
-      --row-h: 220px;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -131,14 +130,19 @@
     .month-section.collapsed .chevron { transform: rotate(-90deg); }
     .month-section.collapsed .month-grid { display: none; }
 
-    .month-grid { display: flex; flex-wrap: wrap; margin: -6px; }
-    .month-grid::after { content: ""; flex-grow: 999999; flex-basis: 0; min-width: 0; }
+    .month-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .gallery-row {
+      display: flex;
+      gap: 12px;
+      width: 100%;
+    }
 
     .photo-card {
-      margin: 6px;
-      flex-grow: var(--ar);
-      flex-basis: calc(var(--ar) * var(--row-h));
-      max-width: calc(100% - 12px);
       border-radius: 5px;
       overflow: hidden;
       background: var(--surface);
@@ -245,9 +249,7 @@
 
     .lb-copy:hover { background: rgba(255, 255, 255, 0.18); }
 
-    @media (max-width: 900px) { :root { --row-h: 185px; } }
     @media (max-width: 560px) {
-      :root { --row-h: 140px; }
       header { padding: 2rem 1rem 1.25rem; }
       main { padding: 1.25rem 1rem 2.5rem; }
       footer { padding: 1.25rem 1rem 2.5rem; }
@@ -303,7 +305,8 @@
     let allPhotos = [];
     let visiblePhotos = [];
     let currentIndex = 0;
-    let activeFilter = 'all';
+    const monthGrids = [];
+    let lastLayoutWidth = 0;
 
     function formatDate(ts) {
       if (!ts) return '';
@@ -316,6 +319,84 @@
       const id = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
       const label = d.toLocaleDateString(undefined, { year: 'numeric', month: 'long' });
       return { id, label };
+    }
+
+    function getTargetRowHeight() {
+      if (window.innerWidth <= 560) return 145;
+      if (window.innerWidth <= 900) return 185;
+      return 220;
+    }
+
+    function layoutMonth(grid, cards) {
+      const containerW = galleryEl.clientWidth;
+      if (!containerW) return;
+
+      const targetH = getTargetRowHeight();
+      const gap = 12;
+      const rows = [];
+      let row = [];
+      let arSum = 0;
+
+      for (const card of cards) {
+        const ar = parseFloat(card.dataset.ar);
+        const nextSum = arSum + ar;
+        const nextRowW = nextSum * targetH + row.length * gap;
+
+        if (row.length > 0 && nextRowW > containerW) {
+          const currH = (containerW - (row.length - 1) * gap) / arSum;
+          const nextH = (containerW - row.length * gap) / nextSum;
+
+          if (Math.abs(nextH - targetH) < Math.abs(currH - targetH)) {
+            row.push(card);
+            rows.push({ cards: row, arSum: nextSum, isLast: false });
+            row = [];
+            arSum = 0;
+            continue;
+          } else {
+            rows.push({ cards: row, arSum, isLast: false });
+            row = [card];
+            arSum = ar;
+            continue;
+          }
+        }
+
+        row.push(card);
+        arSum = nextSum;
+      }
+
+      if (row.length > 0) {
+        rows.push({ cards: row, arSum, isLast: true });
+      }
+
+      grid.innerHTML = '';
+      rows.forEach((r) => {
+        const rowEl = document.createElement('div');
+        rowEl.className = 'gallery-row';
+
+        const justifiedH = (containerW - (r.cards.length - 1) * gap) / r.arSum;
+        const shouldJustify = !r.isLast || justifiedH <= targetH * 1.65;
+
+        r.cards.forEach((card) => {
+          const ar = parseFloat(card.dataset.ar);
+          if (shouldJustify) {
+            card.style.flex = `${ar} 1 0%`;
+            card.style.width = '';
+          } else {
+            card.style.flex = '0 0 auto';
+            card.style.width = `${Math.min(containerW, Math.round(ar * targetH))}px`;
+          }
+          rowEl.appendChild(card);
+        });
+
+        grid.appendChild(rowEl);
+      });
+    }
+
+    function layoutAllMonths() {
+      const w = galleryEl.clientWidth;
+      if (!w || Math.abs(w - lastLayoutWidth) < 2) return;
+      lastLayoutWidth = w;
+      monthGrids.forEach(({ grid, cards }) => layoutMonth(grid, cards));
     }
 
     function preloadPhoto(index) {
@@ -401,7 +482,6 @@
     }, { passive: true });
 
     function applyFilter(filterId) {
-      activeFilter = filterId;
       document.querySelectorAll('.month-pill').forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.filter === filterId);
       });
@@ -503,11 +583,11 @@
           const grid = document.createElement('div');
           grid.className = 'month-grid';
 
-          group.items.forEach((photo) => {
+          const cards = group.items.map((photo) => {
             const ar = (photo.width && photo.height) ? (photo.width / photo.height) : 1.333;
             const card = document.createElement('div');
             card.className = 'photo-card';
-            card.style.setProperty('--ar', ar.toFixed(4));
+            card.dataset.ar = ar.toFixed(4);
             card.addEventListener('click', () => openLightboxById(photo.id));
 
             const img = document.createElement('img');
@@ -522,20 +602,28 @@
             if (img.complete) img.classList.add('loaded');
 
             card.appendChild(img);
-            grid.appendChild(card);
+            return card;
           });
 
+          monthGrids.push({ grid, cards });
           section.appendChild(header);
           section.appendChild(grid);
           galleryEl.appendChild(section);
         });
 
+        layoutAllMonths();
         openFromHash();
       } catch (err) {
         console.error(err);
         statusEl.textContent = 'Unable to load gallery right now.';
       }
     }
+
+    let resizeTimer;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(layoutAllMonths, 100);
+    });
 
     window.addEventListener('hashchange', openFromHash);
     loadGallery();
